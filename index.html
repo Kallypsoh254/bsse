@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Timetable | Premium Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05070a;
+    --surface: rgba(255,255,255,0.03);
+    --surface-hover: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.15);
+    --gold: #d4a843;
+    --gold-glow: rgba(212,168,67,0.3);
+    --text: #ede9e3;
+    --muted: #8e8e9e;
+    --radius: 24px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated Background Orbs */
+  .bg-orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(140px); opacity: 0.2;
+    animation: float 25s ease-in-out infinite alternate;
+  }
+  .o1 { width: 600px; height: 600px; background: #1e3a8a; top: -100px; left: -100px; }
+  .o2 { width: 500px; height: 500px; background: #4c1d95; bottom: -100px; right: -50px; animation-delay: -10s; }
+  .o3 { width: 350px; height: 350px; background: #78350f; top: 30%; left: 60%; animation-delay: -5s; }
+  @keyframes float {
+    from { transform: translate(0,0) scale(1); }
+    to { transform: translate(60px, 40px) scale(1.1); }
+  }
+
+  body::after {
+    content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.04;
+  }
+
+  .page { position: relative; z-index: 2; max-width: 940px; margin: 0 auto; padding: 60px 24px; }
+
+  /* Header Section */
+  .header { margin-bottom: 50px; }
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .eyebrow::after { content: ''; flex: 1; max-width: 80px; height: 1px; background: linear-gradient(to right, var(--gold), transparent); }
+  
+  .headline {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(38px, 8vw, 64px);
+    font-weight: 900; letter-spacing: -2px; line-height: 1;
+    margin-bottom: 10px;
+  }
+  .headline em { font-style: italic; color: var(--gold); font-weight: 400; }
+
+  .header-controls {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap; margin-top: 30px;
+  }
+
+  /* Interactive Elements */
+  .clock-pill {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 12px 24px;
+    backdrop-filter: blur(20px);
+  }
+  .clock-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse-g 2s infinite; }
+  @keyframes pulse-g { 0%,100%{ box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 50%{ box-shadow: 0 0 0 8px rgba(16,185,129,0); } }
+  .clock-time { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; color: #fff; }
+
+  .day-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .day-tab {
+    padding: 10px 22px; border-radius: 14px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    transition: all 0.3s ease;
+  }
+  .day-tab:hover { color: #fff; border-color: var(--border-hover); background: var(--surface-hover); }
+  .day-tab.active {
+    background: var(--gold); color: #000;
+    border-color: var(--gold); box-shadow: 0 8px 24px var(--gold-glow);
+  }
+
+  /* Card Grid */
+  .cards { display: grid; gap: 20px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: grid;
+    grid-template-columns: 240px 1fr auto;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    animation: slideIn 0.6s ease both;
+  }
+  .card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-4px) scale(1.01);
+    background: var(--surface-hover);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+
+  .card-img-wrap {
+    position: relative; height: 100%; min-height: 160px;
+    overflow: hidden;
+  }
+  .card-img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+  .card:hover .card-img { transform: scale(1.1); }
+  .img-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, transparent, var(--surface));
+  }
+
+  .card-content { padding: 24px; display: flex; flex-direction: column; justify-content: center; }
+  .card-code {
+    font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .card-name {
+    font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700;
+    margin-bottom: 12px; line-height: 1.2;
+  }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .meta-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .meta-item svg { width: 14px; opacity: 0.5; }
+
+  .card-right {
+    padding: 24px; text-align: right;
+    display: flex; flex-direction: column; justify-content: center;
+    border-left: 1px solid var(--border);
+    background: rgba(0,0,0,0.2);
+  }
+  .time-range { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+  .status-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--gold);
+  }
+  .live-dot { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; animation: blink 1s infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    .card { grid-template-columns: 1fr; }
+    .card-img-wrap { height: 180px; }
+    .card-right { border-left: none; border-top: 1px solid var(--border); text-align: left; }
+    .img-overlay { background: linear-gradient(to bottom, transparent, var(--surface)); }
+  }
+
+  .empty-state {
+    padding: 80px 40px; text-align: center;
+    border: 2px dashed var(--border); border-radius: var(--radius);
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+</div>
+
+<div class="page">
+  <header class="header">
+    <div class="eyebrow" id="semester-tag">Academic Journey · 2025/25 Software Engineering 2.2</div>
+    <h1 class="headline">Class of <em>BSSE Archive</em></h1>
+    
+    <div class="header-controls">
+      <div class="day-tabs" id="day-tabs"></div>
+      <div class="clock-pill">
+        <div class="clock-dot"></div>
+        <div>
+          <div class="clock-time" id="clock">00:00:00</div>
+          <div id="date-label" style="font-size: 11px; color: var(--muted)">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="schedule-container" class="cards"></div>
+
+  <div id="summary-footer" style="margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--border); display: flex; gap: 30px;">
+    <!-- Dynamic Stats -->
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { 
+    code: 'BCSE 2207', 
+    name: 'Software Metrics', 
+    lecturer: 'James Onseria', 
+    day: 'Monday', 
+    time: '7:00 AM – 10:00 AM', 
+    startH: 7, 
+    endH: 10, 
+    room: 'LTA P', 
+    img: 'https://i.pinimg.com/736x/cf/66/b9/cf66b95f18c72a92aeb5e0cdd3e2b5dd.jpg' 
+  },
+  { 
+    code: 'BCIT 1210', 
+    name: 'Database Management Systems', 
+    lecturer: 'Watson Mayaki', 
+    day: 'Monday', 
+    time: '1:00 PM – 4:00 PM', 
+    startH: 13, 
+    endH: 16, 
+    room: 'NB BM R', 
+    img: 'https://i.pinimg.com/1200x/0a/44/a5/0a44a5bad080a2f6d172311c8b617a35.jpg' 
+  },
+  { 
+    code: 'BCIT 2263', 
+    name: 'Database Programming', 
+    lecturer: 'Euson Wanso', 
+    day: 'Monday', 
+    time: '1:00 PM – 4:00 PM', 
+    startH: 13, 
+    endH: 16, 
+    room: 'LTA 4', 
+    img: 'https://i.pinimg.com/1200x/01/47/c9/0147c9f1c7ab78d25fe42447492324b1.jpg' 
+  },
+  { 
+    code: 'BCIT 2218', 
+    name: 'Internet Application Programming', 
+    lecturer: 'Kioko Munyao', 
+    day: 'Wednesday', 
+    time: '1:00 PM – 7:00 PM', 
+    startH: 13, 
+    endH: 19, 
+    room: 'NORDIC', 
+    img: 'https://i.pinimg.com/736x/eb/5a/18/eb5a181c85b3ba89dd24268bc8adcf9a.jpg' 
+  },
+  { 
+    code: 'BCSE 2206', 
+    name: 'Software Requirements Engineering', 
+    lecturer: 'Dr. Kennedy Hadulla', 
+    day: 'Thursday', 
+    time: '1:00 PM – 4:00 PM', 
+    startH: 13, 
+    endH: 16, 
+    room: 'CLD LIB', 
+    img: 'https://i.pinimg.com/736x/31/e4/5c/31e45c8ab872c2775f3f9fa043877da7.jpg' 
+  },
+  { 
+    code: 'BCSE 2208', 
+    name: 'Fundamentals of OOP with Java', 
+    lecturer: 'Edward Korkiti', 
+    day: 'Thursday', 
+    time: '6:00 PM – 9:00 PM', 
+    startH: 18, 
+    endH: 21, 
+    room: 'NB BDIC', 
+    img: 'https://i.pinimg.com/1200x/e8/8c/d4/e88cd4994a283c793a66bfa3fb6d1b6e.jpg' 
+  },
+  { 
+    code: 'BENT 1207', 
+    name: 'Entrepreneurship Skills', 
+    lecturer: 'Dr. S. Orieno', 
+    day: 'Friday', 
+    time: '4:00 PM – 7:00 PM', 
+    startH: 16, 
+    endH: 19, 
+    room: 'NCRDIC', 
+    img: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&q=80&w=800' 
+  }
+];
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const currentDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+let activeTab = DAYS.includes(currentDay) ? currentDay : 'Monday';
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').innerText = now.toLocaleTimeString('en-GB');
+  document.getElementById('date-label').innerText = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function renderTabs() {
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = DAYS.map(day => `
+    <div class="day-tab ${day === activeTab ? 'active' : ''}" onclick="setDay('${day}')">
+      ${day}
+    </div>
+  `).join('');
+}
+
+function renderContent() {
+  const container = document.getElementById('schedule-container');
+  const filtered = DATA.filter(u => u.day === activeTab);
+  const hourNow = new Date().getHours();
+  const dayNow = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h2 style="font-family: 'Playfair Display'; font-size: 28px; margin-bottom: 10px;">Free Day</h2>
+        <p style="color: var(--muted)">No sessions scheduled for ${activeTab}. Time to recharge.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map((u, i) => {
+    const isLive = dayNow === u.day && hourNow >= u.startH && hourNow < u.endH;
+    return `
+      <div class="card" style="animation-delay: ${i * 0.1}s">
+        <div class="card-img-wrap">
+          <img src="${u.img}" class="card-img" alt="${u.name}">
+          <div class="img-overlay"></div>
+        </div>
+        <div class="card-content">
+          <div class="card-code">${u.code}</div>
+          <h2 class="card-name">${u.name}</h2>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+              ${u.lecturer}
+            </div>
+            <div class="meta-item">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              ${u.room}
+            </div>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="time-range">${u.time}</div>
+          ${isLive ? `
+            <div class="status-tag">
+              <div class="live-dot"></div> Live Now
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  updateSummary(filtered);
+}
+
+function updateSummary(list) {
+  const footer = document.getElementById('summary-footer');
+  const totalHours = list.reduce((acc, u) => acc + (u.endH - u.startH), 0);
+  footer.innerHTML = `
+    <div>
+      <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px;">Total Load</div>
+      <div style="font-family: 'Playfair Display'; font-size: 24px; font-weight: 900;">${list.length} <span style="font-size: 14px; font-weight: 400; color: var(--gold)">Units</span></div>
+    </div>
+    <div>
+      <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px;">Contact Time</div>
+      <div style="font-family: 'Playfair Display'; font-size: 24px; font-weight: 900;">${totalHours} <span style="font-size: 14px; font-weight: 400; color: var(--gold)">Hours</span></div>
+    </div>
+  `;
+}
+
+window.setDay = (day) => {
+  activeTab = day;
+  renderTabs();
+  renderContent();
+};
+
+renderTabs();
+renderContent();
+</script>
+
+</body>
+</html>
